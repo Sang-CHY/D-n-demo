@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự án - Mini App Prototype</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        
+        /* Khung giả lập điện thoại */
+        .mobile-container {
+            width: 380px;
+            height: 780px;
+            background: #fff;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border: 8px solid #333;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header App */
+        .app-header {
+            background: #0068ff;
+            color: #fff;
+            padding: 16px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .screen { display: none; padding: 16px; height: 100%; overflow-y: auto; flex: 1; }
+        .screen.active { display: block; }
+
+        h2 { font-size: 17px; color: #1c1e21; margin-bottom: 8px; }
+        p { font-size: 13.5px; color: #65676b; line-height: 1.4; margin-bottom: 12px; }
+        
+        .btn {
+            background: #0068ff;
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-outline { background: transparent; border: 1px solid #0068ff; color: #0068ff; }
+
+        /* Ô nhập số lượng địa điểm */
+        .number-input-container {
+            background: #f7f8fa;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #e4e6eb;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .number-input {
+            width: 80px;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            outline: none;
+        }
+
+        /* Khung accordion giao diện kiểu Explorer */
+        .explorer-section {
+            border: 1px solid #e4e6eb;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f7f8fa;
+            margin-bottom: 16px;
+        }
+        .explorer-header {
+            background: #e9ecef;
+            padding: 12px;
+            font-weight: bold;
+            font-size: 15px;
+            color: #1c1e21;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+        .arrow-icon {
+            font-size: 12px;
+            transition: transform 0.2s ease;
+            display: inline-block;
+        }
+        .explorer-header.collapsed .arrow-icon {
+            transform: rotate(-90deg);
+        }
+        .explorer-body {
+            padding: 12px;
+            background: #fff;
+        }
+
+        /* Ô tìm kiếm Search Box */
+        .search-box {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .card {
+            background: #f7f8fa;
+            border: 1px solid #e4e6eb;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card.selected { border-color: #0068ff; background: #e7f3ff; }
+
+        /* Modal phục hồi phiên cũ */
+        .modal {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex; justify-content: center; align-items: center;
+            padding: 20px; z-index: 99;
+        }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; text-align: center; }
+
+        /* Khung Tiết lộ Thông tin Điểm Tiếp theo (Hiệu ứng gõ chữ) */
+        .next-info-box {
+            background: #eef5ff;
+            border: 1.5px solid #0068ff;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            text-align: left;
+            min-height: 90px;
+        }
+        
+        /* Hiệu ứng con trỏ gõ chữ nhấp nháy */
+        .typing-text::after {
+            content: '|';
+            animation: blink 0.7s infinite;
+            color: #0068ff;
+            font-weight: bold;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Màn hình Loading/Ad */
+        .ad-box {
+            background: #fff8e1;
+            border: 1px dashed #ffa000;
+            padding: 12px; border-radius: 10px;
+            margin-top: 12px; text-align: left;
+        }
+        
+        /* AI Assistant Box */
+        .ai-box {
+            background: #f0f7ff;
+            border: 1px solid #cce4ff;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+        .chat-input-group { display: flex; gap: 6px; margin-top: 8px; }
+        .chat-input { flex: 1; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+        .btn-send { background: #0068ff; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <div class="app-header">DỰ ÁN 🏯</div>
+
+    <!-- Modal Phục Hồi Lịch Trình Cũ -->
+    <div id="restore-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Phát hiện phiên cũ ⏱️</h3>
+            <p style="margin-top:8px;">Bạn có muốn tiếp tục hành trình dở dang trước đó không?</p>
+            <button class="btn" onclick="restoreSession()">Tiếp tục hành trình</button>
+            <button class="btn btn-outline" onclick="startNewSession()">Tạo lịch trình mới</button>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH 1: LỰA CHỌN LỊCH TRÌNH -->
+    <div id="screen-setup" class="screen active">
+        <h2>1. Chọn số điểm tham quan</h2>
+        <div class="number-input-container">
+            <span style="font-size:13.5px; color:#555; font-weight: 500;">Số lượng di tích muốn đi:</span>
+            <input type="number" id="count-input" class="number-input" min="1" max="10" value="3">
+        </div>
+
+        <h2>2. Danh sách địa điểm</h2>
+        <div class="explorer-section">
+            <div class="explorer-header" onclick="toggleExplorer(this)">
+                <span class="arrow-icon">▼</span>
+                <span>Địa điểm tham quan</span>
+            </div>
+            <div class="explorer-body" id="explorer-content">
+                <input type="text" id="search-input" class="search-box" placeholder="🔍 Tìm kiếm di tích Phố Hiến..." onkeyup="filterLocations()">
+
+                <div id="location-list">
+                    <div class="card" data-name="chùa chuông" onclick="toggleLocation('Chùa Chuông', this)">
+                        <span>📍 Chùa Chuông</span>
+                        <span style="font-size:12px; color:#888;">Quần thể di tích</span>
+                    </div>
+                    <div class="card" data-name="đền mẫu" onclick="toggleLocation('Đền Mẫu', this)">
+                        <span>📍 Đền Mẫu</span>
+                        <span style="font-size:12px; color:#888;">Bờ hồ Bán Nguyệt</span>
+                    </div>
+                    <div class="card" data-name="văn miếu xích đằng" onclick="toggleLocation('Văn Miếu Xích Đằng', this)">
+                        <span>📍 Văn Miếu Xích Đằng</span>
+                        <span style="font-size:12px; color:#888;">Biểu tượng học vấn</span>
+                    </div>
+                    <div class="card" data-name="chùa hiến" onclick="toggleLocation('Chùa Hiến', this)">
+                        <span>📍 Chùa Hiến (Cây nhãn tổ)</span>
+                        <span style="font-size:12px; color:#888;">Cây di sản</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" style="margin-top:15px;" onclick="saveAndStartRoute()">Bắt đầu chuyến đi 🚀</button>
+    </div>
+
+    <!-- MÀN HÌNH 2: TẠI ĐỊA ĐIỂM / CHECK-IN -->
+    <div id="screen-quest" class="screen">
+        <span style="font-size: 12px; color: #0068ff; font-weight: bold;" id="quest-step-label">ĐIỂM 1 / 3</span>
+        <h2 id="current-loc-name" style="font-size:22px; margin-top:2px;">Chùa Chuông</h2>
+        
+        <div style="background:#e9ecef; height:140px; border-radius:10px; display:flex; justify-content:center; align-items:center; color:#6c757d; margin: 10px 0;" id="loc-image">
+            📷 Ảnh Cổng Di Tích
+        </div>
+
+        <div id="pre-checkin-box">
+            <p style="font-size:13px;">💡 Hãy tiến lại gần cổng di tích (khoảng cách &le; 200m) và chụp ảnh check-in để bắt đầu!</p>
+            <button class="btn" onclick="mockCheckin()">📸 Chụp ảnh Check-in ngay</button>
+        </div>
+
+        <div id="post-checkin-box" style="display: none;">
+            <div style="background:#d4edda; color:#155724; padding:10px; border-radius:8px; font-weight:bold; font-size:14px; text-align:center;">
+                ✅ Check-in thành công! (+50 Điểm)
+            </div>
+
+            <div style="margin-top:12px;">
+                <h3 style="color:#0068ff; font-size:15px;">🎉 Chúc quý khách đi chơi vui vẻ!</h3>
+                <p style="font-size:13px; margin-top:4px; color:#495057;">
+                    Nếu cần biết thêm thông tin chi tiết về di tích này, hãy hỏi <b>AI Assistant</b> ở bên dưới nhé!
+                </p>
+            </div>
+
+            <div class="ai-box">
+                <div style="font-weight:bold; font-size:13px; color:#0068ff;">🤖 Trợ lý AI Assistant</div>
+                <div id="ai-response-text" style="font-size:13px; color:#333; margin-top:6px; background:#fff; padding:8px; border-radius:6px; border:1px solid #e0e0e0;">
+                    Xin chào! Tôi có thể giúp gì cho bạn về di tích này?
+                </div>
+                <div class="chat-input-group">
+                    <input type="text" id="ai-user-query" class="chat-input" placeholder="Hỏi AI về di tích này...">
+                    <button class="btn-send" onclick="askAI()">Gửi</button>
+                </div>
+            </div>
+
+            <button class="btn" style="margin-top:16px; background: #28a745;" onclick="goToNextLocation()">Tiếp tục hành trình ➡️</button>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH 3: MÀN HÌNH DI CHUYỂN (CÓ BẬT MÍ THÔNG TIN GÕ CHỮ) -->
+    <div id="screen-loading" class="screen" style="text-align: center;">
+        <h2 style="margin-top:10px; color:#0068ff;">🛵 Đang trên đường di chuyển...</h2>
+        <p style="margin-top:2px;">Đang dẫn đường tới điểm tiếp theo!</p>
+        
+        <div style="font-size: 32px; font-weight: bold; color: #0068ff; margin: 6px 0;" id="timer">15</div>
+
+        <!-- Khung Thông Tin Di Tích Tiếp Theo với Hiệu ứng Đánh Máy -->
+        <div class="next-info-box">
+            <div style="font-size:12px; font-weight:bold; color:#0068ff; margin-bottom:4px;">
+                🔍 BẬT MÍ ĐIỂM ĐẾN TIẾP THEO: <span id="next-loc-title" style="color:#d84315;"></span>
+            </div>
+            <div style="font-size:13px; color:#333; line-height:1.4;" id="typing-container" class="typing-text"></div>
+        </div>
+
+        <!-- Quảng cáo địa điểm dừng chân -->
+        <div class="ad-box">
+            <span style="background:#ffa000; color:white; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:bold;">GỢI Ý TRÊN TUYẾN ĐƯỜNG</span>
+            <h4 style="margin-top:4px; color:#d84315;">Quán Chè Nhãn Lồng Bà Bống</h4>
+            <p style="font-size:12px; margin: 2px 0;">Nằm ngay trên đường di chuyển (cách 120m).</p>
+            <div style="font-size:12px; color:#2e7d32; font-weight:bold;">🎁 Ưu đãi: Giảm 15% cho người chơi Quest</div>
+        </div>
+
+        <button class="btn btn-outline" style="margin-top:12px;" onclick="skipTimer()">Bỏ qua chờ ⏩</button>
+    </div>
+</div>
+
+<script>
+    const LOCATIONS_DATA = {
+        'Chùa Chuông': 'Chùa Chuông được mệnh danh là "Phố Hiến đệ nhất danh thắng". Nơi đây linh ứng cầu bình an, may mắn và hiện lưu giữ quả chuông cổ đúc từ năm 1707.',
+        'Đền Mẫu': 'Đền Mẫu nằm bên bờ hồ Bán Nguyệt, nơi du khách ghé thăm để cầu duyên, cầu tình cảm gia đình êm ấm và hòa thuận.',
+        'Văn Miếu Xích Đằng': 'Văn Miếu Xích Đằng thờ Khổng Tử và nhà giáo Chu Văn An. Nơi đây linh ứng để sĩ tử cầu học hành, thi cử đỗ đạt.',
+        'Chùa Hiến': 'Chùa Hiến nổi tiếng với Cây Nhãn Tổ hơn 300 năm tuổi trước cửa chùa - nơi phát tích đặc sản Nhãn lồng Phố Hiến.'
+    };
+
+    let selectedRoute = [];
+    let currentIndex = 0;
+    let timerInterval;
+    let typingInterval;
+
+    window.onload = function() {
+        const savedSession = localStorage.getItem('pho_hien_quest_session');
+        if (savedSession) {
+            document.getElementById('restore-modal').style.display = 'flex';
+        }
+    };
+
+    function toggleExplorer(headerEl) {
+        headerEl.classList.toggle('collapsed');
+        const content = document.getElementById('explorer-content');
+        if (content.style.display === 'none') {
+            content.style.display = 'block';
+        } else {
+            content.style.display = 'none';
+        }
+    }
+
+    function filterLocations() {
+        const input = document.getElementById('search-input').value.toLowerCase();
+        const cards = document.querySelectorAll('#location-list .card');
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name');
+            card.style.display = name.includes(input) ? 'flex' : 'none';
+        });
+    }
+
+    function toggleLocation(name, el) {
+        if (selectedRoute.includes(name)) {
+            selectedRoute = selectedRoute.filter(item => item !== name);
+            el.classList.remove('selected');
+        } else {
+            const maxAllowed = parseInt(document.getElementById('count-input').value) || 1;
+            if (selectedRoute.length >= maxAllowed) {
+                alert(`Bạn đã chọn đủ ${maxAllowed} địa điểm!`);
+                return;
+            }
+            selectedRoute.push(name);
+            el.classList.add('selected');
+        }
+    }
+
+    function startNewSession() {
+        localStorage.removeItem('pho_hien_quest_session');
+        document.getElementById('restore-modal').style.display = 'none';
+    }
+
+    function restoreSession() {
+        document.getElementById('restore-modal').style.display = 'none';
+        const sessionData = JSON.parse(localStorage.getItem('pho_hien_quest_session'));
+        selectedRoute = sessionData.route;
+        currentIndex = sessionData.currentIndex;
+        showScreen('screen-quest');
+        loadQuestStep();
+    }
+
+    function saveAndStartRoute() {
+        if (selectedRoute.length === 0) {
+            alert("Vui lòng chọn ít nhất 1 địa điểm!");
+            return;
+        }
+        currentIndex = 0;
+        saveSession();
+        showScreen('screen-quest');
+        loadQuestStep();
+    }
+
+    function saveSession() {
+        localStorage.setItem('pho_hien_quest_session', JSON.stringify({ route: selectedRoute, currentIndex: currentIndex }));
+    }
+
+    function loadQuestStep() {
+        const locName = selectedRoute[currentIndex];
+        document.getElementById('quest-step-label').innerText = `ĐIỂM ${currentIndex + 1} / ${selectedRoute.length}`;
+        document.getElementById('current-loc-name').innerText = locName;
+        document.getElementById('pre-checkin-box').style.display = 'block';
+        document.getElementById('post-checkin-box').style.display = 'none';
+    }
+
+    function mockCheckin() {
+        document.getElementById('pre-checkin-box').style.display = 'none';
+        document.getElementById('post-checkin-box').style.display = 'block';
+    }
+
+    function askAI() {
+        const inputField = document.getElementById('ai-user-query');
+        const query = inputField.value.trim();
+        const locName = selectedRoute[currentIndex];
+
+        if (!query) return;
+
+        const responseBox = document.getElementById('ai-response-text');
+        responseBox.innerText = `🤖 AI đang suy nghĩ...`;
+
+        setTimeout(() => {
+            responseBox.innerText = `🤖 [AI Assistant]: Về ${locName}, ${LOCATIONS_DATA[locName]}`;
+            inputField.value = '';
+        }, 600);
+    }
+
+    function goToNextLocation() {
+        currentIndex++;
+        saveSession();
+
+        if (currentIndex >= selectedRoute.length) {
+            alert("🎉 Chúc mừng bạn đã hoàn thành trọn vẹn hành trình!");
+            localStorage.removeItem('pho_hien_quest_session');
+            location.reload();
+            return;
+        }
+
+        showScreen('screen-loading');
+        startTimerAndTyping(15);
+    }
+
+    function startTimerAndTyping(seconds) {
+        let timeLeft = seconds;
+        document.getElementById('timer').innerText = timeLeft;
+        
+        const nextLocName = selectedRoute[currentIndex];
+        const fullText = LOCATIONS_DATA[nextLocName] || "Một địa điểm lịch sử văn hóa độc đáo đang chờ bạn khám phá!";
+        
+        document.getElementById('next-loc-title').innerText = nextLocName;
+        const typingContainer = document.getElementById('typing-container');
+        typingContainer.innerText = "";
+
+        let charIndex = 0;
+        clearInterval(typingInterval);
+        
+        typingInterval = setInterval(() => {
+            if (charIndex < fullText.length) {
+                typingContainer.innerText += fullText.charAt(charIndex);
+                charIndex++;
+            } else {
+                clearInterval(typingInterval);
+            }
+        }, 50);
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                clearInterval(typingInterval);
+                showScreen('screen-quest');
+                loadQuestStep();
+            }
+        }, 1000);
+    }
+
+    function skipTimer() {
+        clearInterval(timerInterval);
+        clearInterval(typingInterval);
+        showScreen('screen-quest');
+        loadQuestStep();
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
